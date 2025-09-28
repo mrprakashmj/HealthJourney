@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -125,34 +126,37 @@ export default function CalorieTracking() {
 
   const handleAddFood = async () => {
     if (!foodResult || !user || !firestore) return;
-
-    let intakeDocRef;
+  
     let intakeId = dailyIntake?.id;
-
+  
     if (dailyIntake) {
-        intakeDocRef = doc(firestore, `users/${user.uid}/calorieIntake`, dailyIntake.id);
-        const newTotal = (dailyIntake.totalCalories || 0) + foodResult.calories;
-        updateDocumentNonBlocking(intakeDocRef, { totalCalories: newTotal });
+      const intakeDocRef = doc(firestore, `users/${user.uid}/calorieIntake`, dailyIntake.id);
+      const newTotal = (dailyIntake.totalCalories || 0) + foodResult.calories;
+      updateDocumentNonBlocking(intakeDocRef, { totalCalories: newTotal });
     } else {
-        const newIntake = {
-            totalCalories: foodResult.calories,
-            calorieLimit: calorieLimit,
-            date: serverTimestamp(),
-            userId: user.uid
-        };
-        const newIntakeDocRef = await addDoc(collection(firestore, `users/${user.uid}/calorieIntake`), newIntake);
+      const newIntake = {
+        totalCalories: foodResult.calories,
+        calorieLimit: calorieLimit,
+        date: serverTimestamp(),
+        userId: user.uid,
+      };
+      // Use non-blocking write and get the promise for the new document reference
+      const newIntakeDocRefPromise = addDocumentNonBlocking(collection(firestore, `users/${user.uid}/calorieIntake`), newIntake);
+      const newIntakeDocRef = await newIntakeDocRefPromise;
+      if (newIntakeDocRef) {
         intakeId = newIntakeDocRef.id;
+      }
     }
-    
+  
     if (intakeId) {
-        const foodLogColRef = collection(firestore, `users/${user.uid}/calorieIntake/${intakeId}/foodLog`);
-        addDocumentNonBlocking(foodLogColRef, {
-            foodName: foodResult.foodName,
-            calories: foodResult.calories,
-            timestamp: serverTimestamp(),
-        });
+      const foodLogColRef = collection(firestore, `users/${user.uid}/calorieIntake/${intakeId}/foodLog`);
+      addDocumentNonBlocking(foodLogColRef, {
+        foodName: foodResult.foodName,
+        calories: foodResult.calories,
+        timestamp: serverTimestamp(),
+      });
     }
-
+  
     toast({
       title: 'Food Added',
       description: `${foodResult.foodName} (${foodResult.calories} kcal) has been added to your log.`,
