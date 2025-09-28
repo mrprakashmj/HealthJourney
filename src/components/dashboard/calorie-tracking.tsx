@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Flame, Loader2 } from 'lucide-react';
+import { Flame, Loader2, Trash2 } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Form, FormControl, FormField, FormItem, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
@@ -13,9 +13,9 @@ import { Progress } from '@/components/ui/progress';
 import { useToast } from '@/hooks/use-toast';
 import { getFoodCaloriesAction } from '@/app/actions';
 import type { FoodCaloriesOutput } from '@/ai/flows/get-food-calories';
-import { useUser, useFirestore, useDoc, useMemoFirebase, useCollection } from '@/firebase';
-import { doc, collection, addDoc, serverTimestamp, query, where, limit, orderBy } from 'firebase/firestore';
-import { addDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { useUser, useFirestore, useMemoFirebase, useCollection } from '@/firebase';
+import { doc, collection, addDoc, serverTimestamp, query, where, limit, orderBy, deleteDoc } from 'firebase/firestore';
+import { addDocumentNonBlocking, updateDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { useEffect } from 'react';
 
 const formSchema = z.object({
@@ -23,12 +23,14 @@ const formSchema = z.object({
 });
 
 type CalorieIntake = {
+    id: string;
     totalCalories: number;
     calorieLimit: number;
     date: any;
 };
 
 type FoodLog = {
+    id: string;
     foodName: string;
     calories: number;
     timestamp: any;
@@ -97,6 +99,7 @@ export default function CalorieTracking() {
     if (!foodResult || !user || !firestore) return;
 
     let intakeDocRef;
+    let intakeId = dailyIntake?.id;
 
     if (dailyIntake) {
         intakeDocRef = doc(firestore, `users/${user.uid}/calorieIntake`, dailyIntake.id);
@@ -109,11 +112,12 @@ export default function CalorieTracking() {
             date: serverTimestamp(),
             userId: user.uid
         };
-        intakeDocRef = await addDoc(collection(firestore, `users/${user.uid}/calorieIntake`), newIntake);
+        const newIntakeDocRef = await addDoc(collection(firestore, `users/${user.uid}/calorieIntake`), newIntake);
+        intakeId = newIntakeDocRef.id;
     }
     
-    if (intakeDocRef) {
-        const foodLogColRef = collection(intakeDocRef, 'foodLog');
+    if (intakeId) {
+        const foodLogColRef = collection(firestore, `users/${user.uid}/calorieIntake/${intakeId}/foodLog`);
         addDocumentNonBlocking(foodLogColRef, {
             foodName: foodResult.foodName,
             calories: foodResult.calories,
@@ -138,6 +142,22 @@ export default function CalorieTracking() {
            updateDocumentNonBlocking(intakeDocRef, { calorieLimit: newLimit });
        }
     }
+  }
+
+  const handleDeleteFood = (foodItem: FoodLog) => {
+    if (!user || !firestore || !dailyIntake) return;
+
+    const foodLogDocRef = doc(firestore, `users/${user.uid}/calorieIntake/${dailyIntake.id}/foodLog`, foodItem.id);
+    deleteDocumentNonBlocking(foodLogDocRef);
+
+    const intakeDocRef = doc(firestore, `users/${user.uid}/calorieIntake`, dailyIntake.id);
+    const newTotal = Math.max(0, (dailyIntake.totalCalories || 0) - foodItem.calories);
+    updateDocumentNonBlocking(intakeDocRef, { totalCalories: newTotal });
+
+     toast({
+      title: 'Food Removed',
+      description: `${foodItem.foodName} has been removed from your log.`,
+    });
   }
 
   const currentCalories = dailyIntake?.totalCalories || 0;
@@ -203,9 +223,15 @@ export default function CalorieTracking() {
                 <h4 className='font-semibold text-sm'>Recent Entries</h4>
                 <ul className='space-y-1 text-sm text-muted-foreground'>
                 {foodLog.map((item) => (
-                    <li key={item.id} className='flex justify-between'>
+                    <li key={item.id} className='flex justify-between items-center group'>
                         <span>{item.foodName}</span>
-                        <span>{item.calories} kcal</span>
+                        <div className="flex items-center gap-2">
+                            <span>{item.calories} kcal</span>
+                            <Button variant="ghost" size="icon" className="h-6 w-6 opacity-0 group-hover:opacity-100" onClick={() => handleDeleteFood(item)}>
+                                <Trash2 className="h-4 w-4 text-destructive" />
+                                <span className="sr-only">Delete</span>
+                            </Button>
+                        </div>
                     </li>
                 ))}
                 </ul>
@@ -215,3 +241,5 @@ export default function CalorieTracking() {
     </Card>
   );
 }
+
+    
