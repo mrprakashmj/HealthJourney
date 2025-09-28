@@ -1,5 +1,6 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import Image from 'next/image';
+import Link from 'next/link';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 
 const workouts = [
@@ -36,7 +37,7 @@ export default function WorkoutTools() {
         {workouts.map((workout) => {
           const image = workoutImages.find(img => img.id === workout.imageId);
           return (
-            <div key={workout.title} className="relative group overflow-hidden rounded-lg cursor-pointer">
+            <Link href="#" key={workout.title} className="relative group overflow-hidden rounded-lg cursor-pointer">
                 {image && (
                      <Image
                         src={image.imageUrl}
@@ -51,7 +52,7 @@ export default function WorkoutTools() {
                 <h3 className="font-bold text-lg text-primary-foreground">{workout.title}</h3>
                 <p className="text-sm text-primary-foreground/80">{workout.duration} • {workout.type}</p>
               </div>
-            </div>
+            </Link>
           );
         })}
       </CardContent>
