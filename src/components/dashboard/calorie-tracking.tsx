@@ -124,15 +124,23 @@ export default function CalorieTracking() {
     }
   }
 
-  const handleAddFood = async () => {
+  const handleAddFood = () => {
     if (!foodResult || !user || !firestore) return;
   
-    let intakeId = dailyIntake?.id;
-  
+    const processFoodLog = (intakeId: string) => {
+        const foodLogColRef = collection(firestore, `users/${user.uid}/calorieIntake/${intakeId}/foodLog`);
+        addDocumentNonBlocking(foodLogColRef, {
+            foodName: foodResult.foodName,
+            calories: foodResult.calories,
+            timestamp: serverTimestamp(),
+        });
+    }
+
     if (dailyIntake) {
       const intakeDocRef = doc(firestore, `users/${user.uid}/calorieIntake`, dailyIntake.id);
       const newTotal = (dailyIntake.totalCalories || 0) + foodResult.calories;
       updateDocumentNonBlocking(intakeDocRef, { totalCalories: newTotal });
+      processFoodLog(dailyIntake.id);
     } else {
       const newIntake = {
         totalCalories: foodResult.calories,
@@ -140,21 +148,12 @@ export default function CalorieTracking() {
         date: serverTimestamp(),
         userId: user.uid,
       };
-      // Use non-blocking write and get the promise for the new document reference
-      const newIntakeDocRefPromise = addDocumentNonBlocking(collection(firestore, `users/${user.uid}/calorieIntake`), newIntake);
-      const newIntakeDocRef = await newIntakeDocRefPromise;
-      if (newIntakeDocRef) {
-        intakeId = newIntakeDocRef.id;
-      }
-    }
-  
-    if (intakeId) {
-      const foodLogColRef = collection(firestore, `users/${user.uid}/calorieIntake/${intakeId}/foodLog`);
-      addDocumentNonBlocking(foodLogColRef, {
-        foodName: foodResult.foodName,
-        calories: foodResult.calories,
-        timestamp: serverTimestamp(),
-      });
+      addDocumentNonBlocking(collection(firestore, `users/${user.uid}/calorieIntake`), newIntake)
+        .then(newIntakeDocRef => {
+            if (newIntakeDocRef) {
+                processFoodLog(newIntakeDocRef.id);
+            }
+        });
     }
   
     toast({
