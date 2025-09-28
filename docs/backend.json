@@ -1,3 +1,4 @@
+
 {
   "entities": {
     "UserProfile": {
@@ -50,11 +51,7 @@
         "id",
         "firstName",
         "lastName",
-        "email",
-        "dateOfBirth",
-        "gender",
-        "heightCm",
-        "weightKg"
+        "email"
       ]
     },
     "Activity": {
@@ -215,89 +212,33 @@
   },
   "auth": {
     "providers": [
-      "password",
-      "anonymous"
+      "password"
     ]
   },
   "firestore": {
-    "structure": [
-      {
-        "path": "/users/{userId}/profile",
-        "definition": {
-          "entityName": "UserProfile",
-          "schema": {
-            "$ref": "#/backend/entities/UserProfile"
-          },
-          "description": "Stores user profile information. The `userId` path segment ensures that only the authenticated user can access their profile data.  Path-based ownership is used for simplicity and security.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier for the user."
-            }
-          ]
-        }
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/backend/entities/UserProfile"
       },
-      {
-        "path": "/users/{userId}/activities/{activityId}",
-        "definition": {
-          "entityName": "Activity",
-          "schema": {
-            "$ref": "#/backend/entities/Activity"
-          },
-          "description": "Stores user activity data. The `userId` path segment ensures that only the authenticated user can access their activity data. Path-based ownership is used for simplicity and security.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier for the user."
-            },
-            {
-              "name": "activityId",
-              "description": "The unique identifier for the activity."
-            }
-          ]
-        }
+      "description": "Stores user profile information, keyed by the user's unique ID from Firebase Authentication. This allows for secure, per-user data storage."
+    },
+    "/users/{userId}/activities/{activityId}": {
+      "schema": {
+        "$ref": "#/backend/entities/Activity"
       },
-      {
-        "path": "/users/{userId}/sleepData/{sleepDataId}",
-        "definition": {
-          "entityName": "SleepData",
-          "schema": {
-            "$ref": "#/backend/entities/SleepData"
-          },
-          "description": "Stores user sleep data. The `userId` path segment ensures that only the authenticated user can access their sleep data. Path-based ownership is used for simplicity and security.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier for the user."
-            },
-            {
-              "name": "sleepDataId",
-              "description": "The unique identifier for the sleep data entry."
-            }
-          ]
-        }
+      "description": "A subcollection storing all fitness activities for a specific user. Each document is a unique activity."
+    },
+    "/users/{userId}/sleepData/{sleepDataId}": {
+      "schema": {
+        "$ref": "#/backend/entities/SleepData"
       },
-      {
-        "path": "/users/{userId}/stressData/{stressDataId}",
-        "definition": {
-          "entityName": "StressData",
-          "schema": {
-            "$ref": "#/backend/entities/StressData"
-          },
-          "description": "Stores user stress data. The `userId` path segment ensures that only the authenticated user can access their stress data. Path-based ownership is used for simplicity and security.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier for the user."
-            },
-            {
-              "name": "stressDataId",
-              "description": "The unique identifier for the stress data entry."
-            }
-          ]
-        }
-      }
-    ],
-    "reasoning": "The Firestore structure is designed to store user profiles and related data (activities, sleep data, stress data) in a way that ensures data privacy, security, and scalability. Each user's data is stored under a dedicated path, `/users/{userId}`, which enables straightforward security rules based on user authentication. This structure facilitates easy management of user-specific data while keeping different data types separate for optimized querying and indexing. By structuring data in this manner and leveraging path-based ownership, the application can scale efficiently while maintaining strong data security and user privacy."
+      "description": "A subcollection for storing nightly sleep data for a user."
+    },
+    "/users/{userId}/stressData/{stressDataId}": {
+      "schema": {
+        "$ref": "#/backend/entities/StressData"
+      },
+      "description": "A subcollection for periodic stress level measurements for a user."
+    }
   }
 }

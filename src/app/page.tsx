@@ -1,3 +1,8 @@
+'use client';
+
+import { useRouter } from 'next/navigation';
+import { useUser } from '@/firebase';
+
 import Header from '@/components/layout/header';
 import DataMetrics from '@/components/dashboard/data-metrics';
 import ActivityTracking from '@/components/dashboard/activity-tracking';
@@ -6,9 +11,27 @@ import StressManagement from '@/components/dashboard/stress-management';
 import WorkoutTools from '@/components/dashboard/workout-tools';
 import DeviceIntegration from '@/components/dashboard/device-integration';
 import PersonalizedInsights from '@/components/ai/personalized-insights';
+import { useEffect } from 'react';
 
 
 export default function Home() {
+  const { user, isUserLoading } = useUser();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (!isUserLoading && !user) {
+      router.push('/login');
+    }
+  }, [user, isUserLoading, router]);
+
+  if (isUserLoading || !user) {
+    return (
+      <div className="flex min-h-screen w-full flex-col items-center justify-center bg-background text-foreground">
+        <p>Loading...</p>
+      </div>
+    );
+  }
+
   return (
     <div className="flex min-h-screen w-full flex-col bg-background text-foreground">
       <Header />
