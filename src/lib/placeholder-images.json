@@ -1,22 +1,3 @@
 {
-  "placeholderImages": [
-    {
-      "id": "workout-1",
-      "description": "Person doing yoga",
-      "imageUrl": "https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw2fHx5b2dhJTIwcG9zZXxlbnwwfHx8fDE3NTg5ODg3MjR8MA&ixlib=rb-4.1.0&q=80&w=1080",
-      "imageHint": "yoga pose"
-    },
-    {
-      "id": "workout-2",
-      "description": "Person lifting weights",
-      "imageUrl": "https://images.unsplash.com/photo-1745329532629-8e1768963d3a?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxMHx8d2VpZ2h0bGlmdGluZyUyMGd5bXxlbnwwfHx8fDE3NTkwNDMyNjh8MA&ixlib=rb-4.1.0&q=80&w=1080",
-      "imageHint": "weightlifting gym"
-    },
-    {
-      "id": "workout-3",
-      "description": "Person running on a treadmill",
-      "imageUrl": "https://images.unsplash.com/photo-1651840403913-37901945493a?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxMHx8cnVubmluZyUyMHRyZWFkbWlsbHxlbnwwfHx8fDE3NTg5OTgyMzN8MA&ixlib=rb-4.1.0&q=80&w=1080",
-      "imageHint": "running treadmill"
-    }
-  ]
+  "placeholderImages": []
 }

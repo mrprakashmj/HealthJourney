@@ -8,7 +8,6 @@ import DataMetrics from '@/components/dashboard/data-metrics';
 import ActivityTracking from '@/components/dashboard/activity-tracking';
 import SleepTracking from '@/components/dashboard/sleep-tracking';
 import StressManagement from '@/components/dashboard/stress-management';
-import WorkoutTools from '@/components/dashboard/workout-tools';
 import DeviceIntegration from '@/components/dashboard/device-integration';
 import PersonalizedInsights from '@/components/ai/personalized-insights';
 import { useEffect } from 'react';
@@ -48,10 +47,6 @@ export default function Home() {
                 <section aria-labelledby="insights-heading">
                     <h2 id="insights-heading" className="sr-only">Personalized Insights</h2>
                     <PersonalizedInsights />
-                </section>
-                <section aria-labelledby="workouts-heading">
-                     <h2 id="workouts-heading" className="sr-only">Workout Tools</h2>
-                    <WorkoutTools />
                 </section>
             </div>
 
