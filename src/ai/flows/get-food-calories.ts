@@ -34,27 +34,7 @@ const prompt = ai.definePrompt({
 Food Name: {{{foodName}}}
 
 Return only the food name and the estimated calories.
-`,
-  config: {
-    safetySettings: [
-        {
-            category: 'HARM_CATEGORY_HARASSMENT',
-            threshold: 'BLOCK_NONE',
-        },
-        {
-            category: 'HARM_CATEGORY_HATE_SPEECH',
-            threshold: 'BLOCK_NONE',
-        },
-        {
-            category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT',
-            threshold: 'BLOCK_NONE',
-        },
-        {
-            category: 'HARM_CATEGORY_DANGEROUS_CONTENT',
-            threshold: 'BLOCK_NONE',
-        },
-    ]
-  }
+`
 });
 
 const foodCaloriesFlow = ai.defineFlow(
