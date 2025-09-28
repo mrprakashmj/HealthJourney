@@ -24,6 +24,7 @@ const formSchema = z.object({
   lastName: z.string().min(1, 'Last name is required.'),
   email: z.string().email('Invalid email address.'),
   password: z.string().min(6, 'Password must be at least 6 characters.'),
+  weightKg: z.coerce.number().min(1, 'Weight is required.'),
 });
 
 export default function SignUpPage() {
@@ -47,6 +48,7 @@ export default function SignUpPage() {
       lastName: '',
       email: '',
       password: '',
+      weightKg: 0,
     },
   });
 
@@ -61,6 +63,7 @@ export default function SignUpPage() {
         firstName: values.firstName,
         lastName: values.lastName,
         email: values.email,
+        weightKg: values.weightKg,
       };
 
       const userDocRef = doc(firestore, 'users', user.uid);
@@ -96,7 +99,7 @@ export default function SignUpPage() {
             </h1>
          </Link>
       </div>
-      <Card className="w-full max-w-sm">
+      <Card className="w-full max-w-md">
         <CardHeader>
           <CardTitle className="text-2xl">Sign Up</CardTitle>
           <CardDescription>Create an account to start your health journey.</CardDescription>
@@ -145,7 +148,7 @@ export default function SignUpPage() {
                   </FormItem>
                 )}
               />
-              <FormField
+               <FormField
                 control={form.control}
                 name="password"
                 render={({ field }) => (
@@ -156,6 +159,19 @@ export default function SignUpPage() {
                     </FormControl>
                     <FormMessage />
                   </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="weightKg"
+                render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Weight (kg)</FormLabel>
+                      <FormControl>
+                        <Input type="number" placeholder="e.g., 70" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
                 )}
               />
               <Button type="submit" className="w-full" disabled={isLoading}>

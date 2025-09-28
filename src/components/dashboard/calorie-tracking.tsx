@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -13,10 +13,9 @@ import { Progress } from '@/components/ui/progress';
 import { useToast } from '@/hooks/use-toast';
 import { getFoodCaloriesAction } from '@/app/actions';
 import type { FoodCaloriesOutput } from '@/ai/flows/get-food-calories';
-import { useUser, useFirestore, useMemoFirebase, useCollection } from '@/firebase';
+import { useUser, useFirestore, useMemoFirebase, useCollection, useDoc } from '@/firebase';
 import { doc, collection, addDoc, serverTimestamp, query, where, limit, orderBy, deleteDoc } from 'firebase/firestore';
 import { addDocumentNonBlocking, updateDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
-import { useEffect } from 'react';
 
 const formSchema = z.object({
   foodName: z.string().min(2, 'Please enter a food name.'),
@@ -36,13 +35,33 @@ type FoodLog = {
     timestamp: any;
 }
 
+type UserProfile = {
+    weightKg?: number;
+};
+
 export default function CalorieTracking() {
   const [isLoading, setIsLoading] = useState(false);
   const [foodResult, setFoodResult] = useState<FoodCaloriesOutput | null>(null);
-  const [calorieLimit, setCalorieLimit] = useState(2000);
   const { toast } = useToast();
   const { user } = useUser();
   const firestore = useFirestore();
+
+  const userDocRef = useMemoFirebase(() => {
+    if (!firestore || !user?.uid) return null;
+    return doc(firestore, 'users', user.uid);
+  }, [firestore, user?.uid]);
+  const { data: userProfile } = useDoc<UserProfile>(userDocRef);
+
+  const [calorieLimit, setCalorieLimit] = useState(2000);
+
+  useEffect(() => {
+    if (userProfile?.weightKg) {
+      // A common rough estimate for maintenance calories is 25-30 kcal per kg of body weight.
+      // We'll use 28 as a middle ground. This is a very rough estimate.
+      const suggestedLimit = Math.round(userProfile.weightKg * 28);
+      setCalorieLimit(suggestedLimit);
+    }
+  }, [userProfile?.weightKg]);
 
   const today = new Date();
   today.setHours(0, 0, 0, 0);
@@ -60,12 +79,21 @@ export default function CalorieTracking() {
   const { data: calorieIntakeData, isLoading: intakeLoading } = useCollection<CalorieIntake>(calorieIntakeQuery);
   const dailyIntake = calorieIntakeData?.[0];
 
+  useEffect(() => {
+    if (dailyIntake?.calorieLimit) {
+      setCalorieLimit(dailyIntake.calorieLimit);
+    } else if (dailyIntake && !dailyIntake.calorieLimit && userProfile?.weightKg) {
+      const intakeDocRef = doc(firestore, `users/${user.uid}/calorieIntake`, dailyIntake.id);
+      updateDocumentNonBlocking(intakeDocRef, { calorieLimit });
+    }
+  }, [dailyIntake, userProfile, firestore, user?.uid, calorieLimit]);
+
   const foodLogQuery = useMemoFirebase(() => {
     if (!firestore || !user?.uid || !dailyIntake?.id) return null;
     return query(
         collection(firestore, `users/${user.uid}/calorieIntake/${dailyIntake.id}/foodLog`),
         orderBy('timestamp', 'desc'),
-        limit(5)
+        limit(10)
     );
   }, [firestore, user?.uid, dailyIntake?.id]);
 
@@ -161,7 +189,7 @@ export default function CalorieTracking() {
   }
 
   const currentCalories = dailyIntake?.totalCalories || 0;
-  const currentLimit = dailyIntake?.calorieLimit || calorieLimit;
+  const currentLimit = calorieLimit;
   const progress = Math.min((currentCalories / currentLimit) * 100, 100);
 
   return (
@@ -241,5 +269,3 @@ export default function CalorieTracking() {
     </Card>
   );
 }
-
-    
