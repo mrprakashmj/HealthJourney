@@ -14,6 +14,17 @@ export default function Header() {
       await auth.signOut();
     }
   };
+  
+  const getInitials = () => {
+    if (user?.displayName) {
+      return user.displayName.charAt(0).toUpperCase();
+    }
+    if (user?.email) {
+      return user.email.charAt(0).toUpperCase();
+    }
+    return '';
+  }
+
 
   return (
     <header className="sticky top-0 flex h-16 items-center gap-4 border-b bg-card px-4 md:px-6 z-10">
@@ -30,7 +41,7 @@ export default function Header() {
           <>
             <Avatar>
               <AvatarImage src={user.photoURL ?? "https://picsum.photos/seed/user/40/40"} data-ai-hint="person face" />
-              <AvatarFallback>{user.email?.[0].toUpperCase()}</AvatarFallback>
+              <AvatarFallback>{getInitials()}</AvatarFallback>
             </Avatar>
             <Button variant="ghost" size="icon" onClick={handleSignOut}>
                 <LogOut className="h-5 w-5" />
