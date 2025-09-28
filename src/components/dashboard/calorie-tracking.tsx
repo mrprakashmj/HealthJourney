@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Flame, Loader2, Trash2 } from 'lucide-react';
+import { Flame, Loader2, Trash2, X } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Form, FormControl, FormField, FormItem, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
@@ -187,6 +187,11 @@ export default function CalorieTracking() {
       description: `${foodItem.foodName} has been removed from your log.`,
     });
   }
+  
+  const handleClearResult = () => {
+    setFoodResult(null);
+    form.reset();
+  }
 
   const currentCalories = dailyIntake?.totalCalories || 0;
   const currentLimit = calorieLimit;
@@ -242,7 +247,13 @@ export default function CalorieTracking() {
               <p className="font-semibold">{foodResult.foodName}</p>
               <p className="text-muted-foreground">{foodResult.calories} kcal</p>
             </div>
-            <Button onClick={handleAddFood}>Add to Log</Button>
+            <div className="flex items-center gap-2">
+              <Button onClick={handleAddFood}>Add to Log</Button>
+              <Button variant="ghost" size="icon" onClick={handleClearResult}>
+                <X className="h-4 w-4" />
+                <span className="sr-only">Clear result</span>
+              </Button>
+            </div>
           </div>
         )}
          {(foodLogLoading || intakeLoading) && <div className="text-center text-muted-foreground">Loading log...</div>}
