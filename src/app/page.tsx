@@ -11,6 +11,7 @@ import StressManagement from '@/components/dashboard/stress-management';
 import DeviceIntegration from '@/components/dashboard/device-integration';
 import PersonalizedInsights from '@/components/ai/personalized-insights';
 import { useEffect } from 'react';
+import CalorieTracking from '@/components/dashboard/calorie-tracking';
 
 
 export default function Home() {
@@ -47,6 +48,10 @@ export default function Home() {
                 <section aria-labelledby="insights-heading">
                     <h2 id="insights-heading" className="sr-only">Personalized Insights</h2>
                     <PersonalizedInsights />
+                </section>
+                <section aria-labelledby="calorie-tracking-heading">
+                  <h2 id="calorie-tracking-heading" className="sr-only">Calorie Tracking</h2>
+                  <CalorieTracking />
                 </section>
             </div>
 

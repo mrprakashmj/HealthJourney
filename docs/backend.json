@@ -208,6 +208,78 @@
         "skinConductance",
         "stressLevel"
       ]
+    },
+    "CalorieIntake": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "CalorieIntake",
+      "type": "object",
+      "description": "Represents a user's daily calorie intake.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the daily calorie intake entry."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to UserProfile."
+        },
+        "date": {
+          "type": "string",
+          "description": "The date of the calorie intake record.",
+          "format": "date-time"
+        },
+        "totalCalories": {
+          "type": "number",
+          "description": "Total calories consumed on this day."
+        },
+        "calorieLimit": {
+          "type": "number",
+          "description": "The user's daily calorie limit."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "date",
+        "totalCalories",
+        "calorieLimit"
+      ]
+    },
+    "FoodLog": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "FoodLog",
+      "type": "object",
+      "description": "Represents a single food item logged by the user.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the food log entry."
+        },
+        "calorieIntakeId": {
+          "type": "string",
+          "description": "Reference to CalorieIntake."
+        },
+        "foodName": {
+          "type": "string",
+          "description": "Name of the food item."
+        },
+        "calories": {
+          "type": "number",
+          "description": "Calories in the food item."
+        },
+        "timestamp": {
+          "type": "string",
+          "description": "Timestamp when the food was logged.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "calorieIntakeId",
+        "foodName",
+        "calories",
+        "timestamp"
+      ]
     }
   },
   "auth": {
@@ -239,6 +311,18 @@
         "$ref": "#/backend/entities/StressData"
       },
       "description": "A subcollection for periodic stress level measurements for a user."
+    },
+    "/users/{userId}/calorieIntake/{intakeId}": {
+      "schema": {
+        "$ref": "#/backend/entities/CalorieIntake"
+      },
+      "description": "A subcollection for storing daily calorie intake for a user."
+    },
+    "/users/{userId}/calorieIntake/{intakeId}/foodLog/{logId}": {
+      "schema": {
+        "$ref": "#/backend/entities/FoodLog"
+      },
+      "description": "A subcollection for storing individual food items logged for a specific day."
     }
   }
 }
