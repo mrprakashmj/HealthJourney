@@ -1,5 +1,6 @@
 import { BrainCircuit } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Separator } from '@/components/ui/separator';
 
 export default function StressManagement() {
   return (
@@ -11,7 +12,20 @@ export default function StressManagement() {
         </div>
         <CardDescription>Current Stress Level: Low</CardDescription>
       </CardHeader>
-      <CardContent>
+      <CardContent className="space-y-4">
+        <div className="flex justify-around text-center">
+            <div>
+                <p className="text-xs text-muted-foreground">HRV</p>
+                <p className="font-semibold text-lg">62 ms</p>
+            </div>
+             <div>
+                <p className="text-xs text-muted-foreground">Readiness</p>
+                <p className="font-semibold text-lg">91%</p>
+            </div>
+        </div>
+
+        <Separator />
+
         <div className="flex flex-col items-center justify-center gap-2">
           <p className="text-sm text-center text-muted-foreground">
             Practice mindful breathing.
