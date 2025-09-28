@@ -1,0 +1,303 @@
+{
+  "entities": {
+    "UserProfile": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "UserProfile",
+      "type": "object",
+      "description": "Represents a user's profile with personal and fitness-related information.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the user profile."
+        },
+        "firstName": {
+          "type": "string",
+          "description": "User's first name."
+        },
+        "lastName": {
+          "type": "string",
+          "description": "User's last name."
+        },
+        "email": {
+          "type": "string",
+          "description": "User's email address.",
+          "format": "email"
+        },
+        "dateOfBirth": {
+          "type": "string",
+          "description": "User's date of birth.",
+          "format": "date-time"
+        },
+        "gender": {
+          "type": "string",
+          "description": "User's gender."
+        },
+        "heightCm": {
+          "type": "number",
+          "description": "User's height in centimeters."
+        },
+        "weightKg": {
+          "type": "number",
+          "description": "User's weight in kilograms."
+        },
+        "profileImageUrl": {
+          "type": "string",
+          "description": "URL of the user's profile image.",
+          "format": "uri"
+        }
+      },
+      "required": [
+        "id",
+        "firstName",
+        "lastName",
+        "email",
+        "dateOfBirth",
+        "gender",
+        "heightCm",
+        "weightKg"
+      ]
+    },
+    "Activity": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Activity",
+      "type": "object",
+      "description": "Represents a user's fitness activity, such as a workout or run.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the activity."
+        },
+        "userProfileId": {
+          "type": "string",
+          "description": "Reference to UserProfile. (Relationship: UserProfile 1:N Activity)"
+        },
+        "activityType": {
+          "type": "string",
+          "description": "Type of activity (e.g., Running, Swimming, Cycling)."
+        },
+        "startTime": {
+          "type": "string",
+          "description": "Start time of the activity.",
+          "format": "date-time"
+        },
+        "endTime": {
+          "type": "string",
+          "description": "End time of the activity.",
+          "format": "date-time"
+        },
+        "durationSeconds": {
+          "type": "number",
+          "description": "Duration of the activity in seconds."
+        },
+        "distanceMeters": {
+          "type": "number",
+          "description": "Distance covered during the activity in meters."
+        },
+        "caloriesBurned": {
+          "type": "number",
+          "description": "Estimated calories burned during the activity."
+        }
+      },
+      "required": [
+        "id",
+        "userProfileId",
+        "activityType",
+        "startTime",
+        "endTime",
+        "durationSeconds",
+        "distanceMeters",
+        "caloriesBurned"
+      ]
+    },
+    "SleepData": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "SleepData",
+      "type": "object",
+      "description": "Represents a user's sleep data, including duration, quality, and stages.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the sleep data entry."
+        },
+        "userProfileId": {
+          "type": "string",
+          "description": "Reference to UserProfile. (Relationship: UserProfile 1:N SleepData)"
+        },
+        "sleepStartTime": {
+          "type": "string",
+          "description": "Time the user started sleeping.",
+          "format": "date-time"
+        },
+        "sleepEndTime": {
+          "type": "string",
+          "description": "Time the user woke up.",
+          "format": "date-time"
+        },
+        "totalSleepSeconds": {
+          "type": "number",
+          "description": "Total sleep duration in seconds."
+        },
+        "deepSleepSeconds": {
+          "type": "number",
+          "description": "Duration of deep sleep in seconds."
+        },
+        "lightSleepSeconds": {
+          "type": "number",
+          "description": "Duration of light sleep in seconds."
+        },
+        "remSleepSeconds": {
+          "type": "number",
+          "description": "Duration of REM sleep in seconds."
+        },
+        "awakeSeconds": {
+          "type": "number",
+          "description": "Duration of time spent awake during the sleep period in seconds."
+        },
+        "sleepScore": {
+          "type": "number",
+          "description": "Overall sleep quality score."
+        }
+      },
+      "required": [
+        "id",
+        "userProfileId",
+        "sleepStartTime",
+        "sleepEndTime",
+        "totalSleepSeconds",
+        "deepSleepSeconds",
+        "lightSleepSeconds",
+        "remSleepSeconds",
+        "awakeSeconds",
+        "sleepScore"
+      ]
+    },
+    "StressData": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "StressData",
+      "type": "object",
+      "description": "Represents a user's stress data, measured by metrics like HRV.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the stress data entry."
+        },
+        "userProfileId": {
+          "type": "string",
+          "description": "Reference to UserProfile. (Relationship: UserProfile 1:N StressData)"
+        },
+        "timestamp": {
+          "type": "string",
+          "description": "Timestamp of the stress measurement.",
+          "format": "date-time"
+        },
+        "heartRateVariability": {
+          "type": "number",
+          "description": "Heart rate variability measurement."
+        },
+        "skinConductance": {
+          "type": "number",
+          "description": "Skin conductance measurement."
+        },
+        "stressLevel": {
+          "type": "number",
+          "description": "Overall stress level."
+        }
+      },
+      "required": [
+        "id",
+        "userProfileId",
+        "timestamp",
+        "heartRateVariability",
+        "skinConductance",
+        "stressLevel"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}/profile",
+        "definition": {
+          "entityName": "UserProfile",
+          "schema": {
+            "$ref": "#/backend/entities/UserProfile"
+          },
+          "description": "Stores user profile information. The `userId` path segment ensures that only the authenticated user can access their profile data.  Path-based ownership is used for simplicity and security.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/activities/{activityId}",
+        "definition": {
+          "entityName": "Activity",
+          "schema": {
+            "$ref": "#/backend/entities/Activity"
+          },
+          "description": "Stores user activity data. The `userId` path segment ensures that only the authenticated user can access their activity data. Path-based ownership is used for simplicity and security.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            },
+            {
+              "name": "activityId",
+              "description": "The unique identifier for the activity."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/sleepData/{sleepDataId}",
+        "definition": {
+          "entityName": "SleepData",
+          "schema": {
+            "$ref": "#/backend/entities/SleepData"
+          },
+          "description": "Stores user sleep data. The `userId` path segment ensures that only the authenticated user can access their sleep data. Path-based ownership is used for simplicity and security.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            },
+            {
+              "name": "sleepDataId",
+              "description": "The unique identifier for the sleep data entry."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/stressData/{stressDataId}",
+        "definition": {
+          "entityName": "StressData",
+          "schema": {
+            "$ref": "#/backend/entities/StressData"
+          },
+          "description": "Stores user stress data. The `userId` path segment ensures that only the authenticated user can access their stress data. Path-based ownership is used for simplicity and security.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            },
+            {
+              "name": "stressDataId",
+              "description": "The unique identifier for the stress data entry."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure is designed to store user profiles and related data (activities, sleep data, stress data) in a way that ensures data privacy, security, and scalability. Each user's data is stored under a dedicated path, `/users/{userId}`, which enables straightforward security rules based on user authentication. This structure facilitates easy management of user-specific data while keeping different data types separate for optimized querying and indexing. By structuring data in this manner and leveraging path-based ownership, the application can scale efficiently while maintaining strong data security and user privacy."
+  }
+}
