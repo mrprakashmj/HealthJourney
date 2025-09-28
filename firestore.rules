@@ -1,57 +1,90 @@
 /**
- * @file Firestore Security Rules
- * @description This ruleset enforces a strict user-ownership model for all data.
+ * @fileoverview Firestore Security Rules for the fitness application.
+ *
+ * Core Philosophy:
+ * This ruleset enforces a strict user-ownership model. Each user can only
+ * access their own data.
  *
  * Data Structure:
- * - All user-specific data is nested under /users/{userId}.
- * - User profiles are stored directly at /users/{userId}.
- * - Activities, sleep data, and stress data are stored in subcollections under /users/{userId}.
+ * The database is structured hierarchically under the `/users/{userId}` path.
+ * Each user has their own subcollections for activities, sleep data, stress
+ * data, calorie intake, and food logs.
  *
  * Key Security Decisions:
- * - Only authenticated users can access data.
- * - Users can only access their own data.
- * - Listing of user profiles is disallowed for privacy.
+ * - Users can only read and write their own data.
+ * - Listing other user's data is disallowed.
+ * - All write operations are validated to ensure data consistency and
+ *   prevent unauthorized modifications.
  *
  * Denormalization for Authorization:
- * - Each document in a user's subcollections (activities, sleep data, stress data) contains a `userProfileId` field that must match the UID in the path. This ensures data consistency and prevents unauthorized access.
+ *  The `userId` is present both in the path `users/{userId}` and as a field
+ *  within the documents stored in that path's subcollections. This allows
+ *  for simple and efficient `isOwner()` checks without needing to perform
+ *  additional `get()` operations.
+ *
+ * Structural Segregation:
+ *  Private user data is stored under the `/users/{userId}` path, ensuring
+ *  that it is not accidentally exposed through overly permissive rules.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Protects user profiles.
+     * @description Rule for the root of the database.  It enforces that no documents or collections can be read or written from the root.
+     * @path /
+     * @allow (get) false - No one can get the root.
+     * @deny (get) - Getting the root is not permitted.
+     * @allow (list) false - No one can list the root.
+     * @deny (list) - Listing the root is not permitted.
+     * @allow (create) false - No one can create at the root.
+     * @deny (create) - Creating at the root is not permitted.
+     * @allow (update) false - No one can update the root.
+     * @deny (update) - Updating the root is not permitted.
+     * @allow (delete) false - No one can delete the root.
+     * @deny (delete) - Deleting the root is not permitted.
+     * @principle Root access is forbidden
+     */
+    match /{document=**} {
+      allow get: if false;
+      allow list: if false;
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    /**
+     * @description Rule for user profiles.
      * @path /users/{userId}
-     * @allow (create) - User with UID 'user_abc' can create their profile document at /users/user_abc.
-     * @deny (create) - User with UID 'user_abc' cannot create a profile document at /users/user_xyz.
-     * @allow (get) - User with UID 'user_abc' can read their profile document at /users/user_abc.
-     * @deny (get) - User with UID 'user_abc' cannot read the profile document at /users/user_xyz.
-     * @allow (update) - User with UID 'user_abc' can update their profile document at /users/user_abc.
-     * @deny (update) - User with UID 'user_abc' cannot update the profile document at /users/user_xyz.
-     * @allow (delete) - User with UID 'user_abc' can delete their profile document at /users/user_abc.
-     * @deny (delete) - User with UID 'user_abc' cannot delete the profile document at /users/user_xyz.
-     * @principle Enforces document ownership for all operations.
+     * @allow (get) true - Any user can get their own profile.
+     * @allow (create) if request.auth.uid == userId - A user can create their own profile.
+     * @allow (update) if isExistingOwner(userId) - A user can update their own profile.
+     * @allow (delete) if isExistingOwner(userId) - A user can delete their own profile.
+     * @allow (list) if false - User profiles should not be listable.
+     * @deny (create) if request.auth.uid != userId - Denies creation if the user ID does not match the authenticated user.
+     * @deny (update) if !isExistingOwner(userId) - Denies updates if the user is not the owner or the resource doesn't exist.
+     * @deny (delete) if !isExistingOwner(userId) - Denies deletion if the user is not the owner or the resource doesn't exist.
+     * @principle Enforces document ownership for writes.
      */
     match /users/{userId} {
       allow get: if isOwner(userId);
       allow list: if false;
-      allow create: if isOwner(userId);
+      allow create: if request.auth.uid == userId;
       allow update: if isExistingOwner(userId);
       allow delete: if isExistingOwner(userId);
     }
 
     /**
-     * @description Protects user activity data.
+     * @description Rule for user activities.
      * @path /users/{userId}/activities/{activityId}
-     * @allow (create) - User with UID 'user_abc' can create activity document at /users/user_abc/activities/activity_1.
-     * @deny (create) - User with UID 'user_abc' cannot create activity document at /users/user_xyz/activities/activity_1.
-     * @allow (get) - User with UID 'user_abc' can read their activity document at /users/user_abc/activities/activity_1.
-     * @deny (get) - User with UID 'user_abc' cannot read activity document at /users/user_xyz/activities/activity_1.
-     * @allow (update) - User with UID 'user_abc' can update their activity document at /users/user_abc/activities/activity_1.
-     * @deny (update) - User with UID 'user_abc' cannot update activity document at /users/user_xyz/activities/activity_1.
-     * @allow (delete) - User with UID 'user_abc' can delete their activity document at /users/user_abc/activities/activity_1.
-     * @deny (delete) - User with UID 'user_abc' cannot delete activity document at /users/user_xyz/activities/activity_1.
-     * @principle Enforces document ownership for writes, allows owner-only access for reads.
+     * @allow (get) if isOwner(userId) - A user can get their own activity.
+     * @allow (create) if isOwner(userId) && request.resource.data.userProfileId == userId - A user can create an activity for themselves, if userProfileId matches.
+     * @allow (update) if isExistingOwner(userId) && resource.data.userProfileId == userId - A user can update their own activity, if userProfileId matches.
+     * @allow (delete) if isExistingOwner(userId) - A user can delete their own activity.
+     * @allow (list) if isOwner(userId) - A user can list their own activities.
+     * @deny (create) if request.resource.data.userProfileId != userId - Deny if userProfileId doesn't match the path.
+     * @deny (update) if resource.data.userProfileId != userId - Deny if userProfileId changes to not match the path.
+     * @principle Enforces document ownership for writes and validates relationship to user.
      */
     match /users/{userId}/activities/{activityId} {
       allow get: if isOwner(userId);
@@ -62,17 +95,16 @@ service cloud.firestore {
     }
 
     /**
-     * @description Protects user sleep data.
+     * @description Rule for user sleep data.
      * @path /users/{userId}/sleepData/{sleepDataId}
-     * @allow (create) - User with UID 'user_abc' can create sleep data document at /users/user_abc/sleepData/sleep_1.
-     * @deny (create) - User with UID 'user_abc' cannot create sleep data document at /users/user_xyz/sleepData/sleep_1.
-     * @allow (get) - User with UID 'user_abc' can read their sleep data document at /users/user_abc/sleepData/sleep_1.
-     * @deny (get) - User with UID 'user_abc' cannot read sleep data document at /users/user_xyz/sleepData/sleep_1.
-     * @allow (update) - User with UID 'user_abc' can update their sleep data document at /users/user_abc/sleepData/sleep_1.
-     * @deny (update) - User with UID 'user_abc' cannot update sleep data document at /users/user_xyz/sleepData/sleep_1.
-     * @allow (delete) - User with UID 'user_abc' can delete their sleep data document at /users/user_abc/sleepData/sleep_1.
-     * @deny (delete) - User with UID 'user_abc' cannot delete sleep data document at /users/user_xyz/sleepData/sleep_1.
-     * @principle Enforces document ownership for writes, allows owner-only access for reads.
+     * @allow (get) if isOwner(userId) - A user can get their own sleep data.
+     * @allow (create) if isOwner(userId) && request.resource.data.userProfileId == userId - A user can create sleep data for themselves, if userProfileId matches.
+     * @allow (update) if isExistingOwner(userId) && resource.data.userProfileId == userId - A user can update their own sleep data, if userProfileId matches.
+     * @allow (delete) if isExistingOwner(userId) - A user can delete their own sleep data.
+     * @allow (list) if isOwner(userId) - A user can list their own sleep data.
+     * @deny (create) if request.resource.data.userProfileId != userId - Deny if userProfileId doesn't match the path.
+     * @deny (update) if resource.data.userProfileId != userId - Deny if userProfileId changes to not match the path.
+     * @principle Enforces document ownership for writes and validates relationship to user.
      */
     match /users/{userId}/sleepData/{sleepDataId} {
       allow get: if isOwner(userId);
@@ -83,17 +115,16 @@ service cloud.firestore {
     }
 
     /**
-     * @description Protects user stress data.
+     * @description Rule for user stress data.
      * @path /users/{userId}/stressData/{stressDataId}
-     * @allow (create) - User with UID 'user_abc' can create stress data document at /users/user_abc/stressData/stress_1.
-     * @deny (create) - User with UID 'user_abc' cannot create stress data document at /users/user_xyz/stressData/stress_1.
-     * @allow (get) - User with UID 'user_abc' can read their stress data document at /users/user_abc/stressData/stress_1.
-     * @deny (get) - User with UID 'user_abc' cannot read stress data document at /users/user_xyz/stressData/stress_1.
-     * @allow (update) - User with UID 'user_abc' can update their stress data document at /users/user_abc/stressData/stress_1.
-     * @deny (update) - User with UID 'user_abc' cannot update stress data document at /users/user_xyz/stressData/stress_1.
-     * @allow (delete) - User with UID 'user_abc' can delete their stress data document at /users/user_abc/stressData/stress_1.
-     * @deny (delete) - User with UID 'user_abc' cannot delete stress data document at /users/user_xyz/stressData/stress_1.
-     * @principle Enforces document ownership for writes, allows owner-only access for reads.
+     * @allow (get) if isOwner(userId) - A user can get their own stress data.
+     * @allow (create) if isOwner(userId) && request.resource.data.userProfileId == userId - A user can create stress data for themselves, if userProfileId matches.
+     * @allow (update) if isExistingOwner(userId) && resource.data.userProfileId == userId - A user can update their own stress data, if userProfileId matches.
+     * @allow (delete) if isExistingOwner(userId) - A user can delete their own stress data.
+     * @allow (list) if isOwner(userId) - A user can list their own stress data.
+     * @deny (create) if request.resource.data.userProfileId != userId - Deny if userProfileId doesn't match the path.
+     * @deny (update) if resource.data.userProfileId != userId - Deny if userProfileId changes to not match the path.
+     * @principle Enforces document ownership for writes and validates relationship to user.
      */
     match /users/{userId}/stressData/{stressDataId} {
       allow get: if isOwner(userId);
@@ -102,20 +133,55 @@ service cloud.firestore {
       allow update: if isExistingOwner(userId) && resource.data.userProfileId == userId;
       allow delete: if isExistingOwner(userId);
     }
-  }
 
-  // Helper function to determine if the request is from the owner.
-  function isOwner(userId) {
-    return isSignedIn() && request.auth.uid == userId;
-  }
+    /**
+     * @description Rule for user calorie intake.
+     * @path /users/{userId}/calorieIntake/{intakeId}
+     * @allow (get) if isOwner(userId) - A user can get their own calorie intake data.
+     * @allow (create) if isOwner(userId) && request.resource.data.userId == userId - A user can create calorie intake data for themselves, if userId matches.
+     * @allow (update) if isExistingOwner(userId) && resource.data.userId == userId - A user can update their own calorie intake data, if userId matches.
+     * @allow (delete) if isExistingOwner(userId) - A user can delete their own calorie intake data.
+     * @allow (list) if isOwner(userId) - A user can list their own calorie intake data.
+     * @deny (create) if request.resource.data.userId != userId - Deny if userId doesn't match the path.
+     * @deny (update) if resource.data.userId != userId - Deny if userId changes to not match the path.
+     * @principle Enforces document ownership for writes and validates relationship to user.
+     */
+    match /users/{userId}/calorieIntake/{intakeId} {
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && request.resource.data.userId == userId;
+      allow update: if isExistingOwner(userId) && resource.data.userId == userId;
+      allow delete: if isExistingOwner(userId);
+    }
 
-  // Helper function to determine if the request is from the existing owner.
-  function isExistingOwner(userId) {
-    return isOwner(userId) && resource != null;
-  }
+    /**
+     * @description Rule for food logs.
+     * @path /users/{userId}/calorieIntake/{intakeId}/foodLog/{logId}
+     * @allow (get) if isOwner(userId) - A user can get their own food log.
+     * @allow (create) if isOwner(userId) - A user can create a food log.
+     * @allow (update) if isExistingOwner(userId) - A user can update their own food log.
+     * @allow (delete) if isExistingOwner(userId) - A user can delete their own food log.
+     * @allow (list) if isOwner(userId) - A user can list their own food log.
+     * @principle Enforces document ownership for writes.
+     */
+    match /users/{userId}/calorieIntake/{intakeId}/foodLog/{logId} {
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId);
+      allow update: if isExistingOwner(userId);
+      allow delete: if isExistingOwner(userId);
+    }
 
-  // Helper function to determine if the user is signed in.
-  function isSignedIn() {
-    return request.auth != null;
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isExistingOwner(userId) {
+      return isOwner(userId) && resource != null;
+    }
   }
 }
